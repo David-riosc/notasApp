@@ -1,20 +1,59 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { StatusBar } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { initDB } from './db/database';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
+import HomeScreen from './screens/HomeScreen';
+import SettingsScreen from './screens/SettingsScreen';
 
-export default function App() {
+const Tab = createBottomTabNavigator();
+
+function AppContent() {
+  const { theme, themeLoaded } = useTheme();
+
+  if (!themeLoaded) return null;
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.js to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <NavigationContainer>
+      <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
+      <Tab.Navigator
+        screenOptions={{
+          headerStyle: {
+            backgroundColor: theme === 'dark' ? '#1a1a1a' : '#f5f5f5',
+          },
+          headerTintColor: theme === 'dark' ? '#fff' : '#000',
+          tabBarStyle: {
+            backgroundColor: theme === 'dark' ? '#1a1a1a' : '#f5f5f5',
+            borderTopColor: theme === 'dark' ? '#333' : '#ddd',
+          },
+          tabBarActiveTintColor: '#4a90d9',
+          tabBarInactiveTintColor: theme === 'dark' ? '#888' : '#aaa',
+        }}
+      >
+        <Tab.Screen name="Inicio" options={{ tabBarLabel: 'Notas' }}>
+          {() => <HomeScreen />}
+        </Tab.Screen>
+        <Tab.Screen name="Configuración">
+          {() => <SettingsScreen />}
+        </Tab.Screen>
+      </Tab.Navigator>
+    </NavigationContainer>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  const [dbReady, setDbReady] = useState(false);
+
+  useEffect(() => {
+    initDB().then(() => setDbReady(true));
+  }, []);
+
+  if (!dbReady) return null;
+
+  return (
+    <ThemeProvider dbReady={dbReady}>
+      <AppContent />
+    </ThemeProvider>
+  );
+}
